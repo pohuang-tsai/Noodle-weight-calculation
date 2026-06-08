@@ -1,0 +1,838 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ERP 元件用量換算工具</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Arial,"Microsoft JhengHei",sans-serif;font-size:12px;background:#f0f4f8;color:#1a1a1a}
+.container{max-width:100%;margin:12px auto;padding:0 10px}
+.header{background:#1F4E79;color:#fff;padding:12px 18px;border-radius:10px 10px 0 0;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px}
+.header-left h1{font-size:17px;font-weight:700;margin-bottom:2px}
+.header-left p{font-size:10px;opacity:.8}
+.save-status{font-size:10px;opacity:.75;white-space:nowrap}
+.tabs{display:flex;gap:0;border-bottom:2px solid #1F4E79;margin-bottom:0}
+.tab-btn{height:34px;padding:0 18px;border:1px solid #B8CCE4;border-bottom:none;border-radius:6px 6px 0 0;background:#E8EEF5;color:#1F4E79;font-size:12px;cursor:pointer;font-family:inherit;font-weight:500;margin-right:4px}
+.tab-btn.active{background:#fff;border-color:#1F4E79;border-bottom:2px solid #fff;margin-bottom:-2px;color:#1F4E79;font-weight:700}
+.tab-btn:hover:not(.active){background:#DEEAF1}
+.tab-panel{display:none}.tab-panel.active{display:block}
+.body{background:#fff;border:1px solid #B8CCE4;border-top:none;border-radius:0 0 10px 10px;padding:14px}
+.note{background:#DEEAF1;color:#1F4E79;font-size:11px;padding:6px 12px;border-radius:6px;margin-bottom:8px;line-height:1.7}
+.formula-note{background:#F2F2F2;color:#404040;font-size:10px;padding:6px 12px;border-radius:6px;margin-bottom:10px;line-height:1.9}
+.toolbar{display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap;align-items:center}
+.toolbar-sep{width:1px;height:20px;background:#D0DEF0;margin:0 1px}
+button{height:30px;padding:0 11px;border:1px solid #B8CCE4;border-radius:5px;background:#fff;color:#1F4E79;font-size:11px;cursor:pointer;font-family:inherit;white-space:nowrap}
+button:hover{background:#DEEAF1}
+button.btn-add{border-style:dashed;color:#888}
+button.btn-add:hover{background:#f0f4f8;color:#1F4E79}
+button.btn-save{background:#1F4E79;color:#fff;border-color:#1F4E79}
+button.btn-save:hover{background:#16396b}
+button.btn-load{background:#EAF3DE;color:#27500A;border-color:#97C459}
+button.btn-load:hover{background:#C0DD97}
+button.btn-warn{background:#FFF2CC;color:#633806;border-color:#FAC775}
+button.btn-warn:hover{background:#FAC775}
+button.btn-print{background:#595959;color:#fff;border-color:#595959}
+button.btn-print:hover{background:#3a3a3a}
+button.btn-del{height:24px;padding:0 6px;font-size:10px;border-color:#D0DEF0;color:#888}
+button.btn-del:hover{background:#FCEBEB;color:#A32D2D;border-color:#F09595}
+button.btn-primary{background:#2E75B6;color:#fff;border-color:#2E75B6}
+button.btn-primary:hover{background:#1F4E79}
+select{height:30px;padding:0 8px;border:1px solid #B8CCE4;border-radius:5px;background:#fff;color:#1F4E79;font-size:11px;cursor:pointer;font-family:inherit}
+/* Main calc table */
+table.t{width:100%;border-collapse:collapse;font-size:11px}
+table.t th{padding:4px 3px;text-align:center;border:1px solid #8899AA;white-space:nowrap}
+table.t tr.h1 th{background:#1F4E79;color:#fff;font-size:11px;font-weight:700}
+table.t tr.h2 th{background:#4472C4;color:#fff;font-size:10px;font-weight:400}
+table.t tr.h3 th{background:#8EA9D8;color:#fff;font-size:10px;font-weight:400}
+.bg-a{background:#F4B942 !important;color:#7B3F00 !important}
+.bg-b{background:#70AD47 !important;color:#1A3A00 !important}
+.bg-c{background:#ED7D31 !important;color:#5C1A00 !important}
+table.t tbody tr{background:#fff}
+table.t tbody tr:nth-child(even){background:#F7FBFF}
+table.t tbody tr.corn{background:#FCE4D6 !important}
+table.t tbody tr.warn{background:#FFF2CC !important}
+table.t td{padding:1px 2px;border:1px solid #C8D8E8;vertical-align:middle}
+table.t td.inp{background:#fff}
+table.t td.calc{background:#F2F2F2;color:#333;text-align:right}
+table.t td.calcc{background:#F2F2F2;color:#333;text-align:center}
+table.t td.coeff-warn{background:#C00000;color:#fff;text-align:center;font-weight:700}
+table.t td.res-a{background:#FFE699;color:#7B3F00;text-align:center;font-weight:700}
+table.t td.res-b{background:#E2EFDA;color:#1A3A00;text-align:center;font-weight:700}
+table.t td.res-c{background:#FCE4D6;color:#5C1A00;text-align:center;font-weight:700}
+table.t td.mid-a{background:#FFF2CC;color:#333;text-align:right}
+table.t td.mid-b{background:#EAF3DE;color:#333;text-align:right}
+table.t td.mid-c{background:#FCE4D6;color:#333;text-align:right}
+/* Generic display table */
+table.dt{width:100%;border-collapse:collapse;font-size:12px;margin-top:8px}
+table.dt th{background:#1F4E79;color:#fff;padding:6px 8px;text-align:left;border:1px solid #1a3f60;white-space:nowrap}
+table.dt td{padding:5px 8px;border:1px solid #C8D8E8;vertical-align:middle}
+table.dt tr:nth-child(even) td{background:#F7FBFF}
+table.dt tr:hover td{background:#DEEAF1}
+table.dt td.th-cell{font-weight:600;color:#1F4E79;background:#EAF1F8}
+input[type=text],input[type=number]{width:100%;height:26px;padding:0 4px;border:1px solid #B8CCE4;border-radius:3px;font-size:11px;color:#0000CC;background:#fff}
+input:focus{outline:none;border-color:#378ADD;box-shadow:0 0 0 1px rgba(55,138,221,.3)}
+input.saved{background:#EAF3DE !important;border-color:#97C459 !important}
+input[type=checkbox]{width:13px;height:13px;cursor:pointer;display:block;margin:auto}
+/* Modal */
+.modal-bg{display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,.45);z-index:200;align-items:center;justify-content:center}
+.modal-bg.open{display:flex}
+.modal{background:#fff;border-radius:10px;padding:20px;min-width:420px;max-width:620px;width:92%;max-height:88vh;overflow-y:auto;box-shadow:0 8px 32px rgba(0,0,0,.25)}
+.modal h2{font-size:14px;color:#1F4E79;margin-bottom:12px;border-bottom:1px solid #B8CCE4;padding-bottom:8px}
+.form-row{display:grid;grid-template-columns:110px 1fr;gap:8px;align-items:center;margin-bottom:8px}
+.form-row label{font-size:11px;color:#595959;font-weight:500}
+.mat-list{border:1px solid #B8CCE4;border-radius:5px;padding:6px;max-height:220px;overflow-y:auto;background:#F9FAFB}
+.mat-item{display:flex;align-items:center;gap:6px;padding:3px 4px;border-radius:3px;margin-bottom:2px}
+.mat-item:hover{background:#DEEAF1}
+.mat-item .del-mat{height:22px;padding:0 6px;font-size:10px;flex-shrink:0}
+.summary{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin:10px 0}
+.sc{background:#DEEAF1;border-radius:7px;padding:7px 11px}
+.sc .lb{font-size:10px;color:#1F4E79;margin-bottom:2px}
+.sc .vl{font-size:15px;font-weight:700;color:#1a1a1a}
+.toast{position:fixed;top:16px;right:16px;padding:9px 16px;border-radius:7px;font-size:12px;z-index:999;opacity:0;transition:opacity .3s;pointer-events:none;color:#fff}
+.toast.show{opacity:1}
+@media print{
+  body{background:#fff}.container{margin:0;padding:0}
+  .toolbar,.no-print,.tabs{display:none!important}
+  .tab-panel{display:block!important}
+  #panel-bom,#panel-matlist{display:none!important}
+  .header{border-radius:0;justify-content:flex-start}.body{border:none;padding:6px}
+}
+</style>
+</head>
+<body>
+<div class="toast" id="toast"></div>
+
+<!-- BOM Modal -->
+<div class="modal-bg" id="modal-bg">
+  <div class="modal">
+    <h2 id="modal-title">新增成品系列</h2>
+    <div class="form-row">
+      <label>成品系列名稱</label>
+      <input type="text" id="modal-series" placeholder="例：清和軒 夢之力直麺">
+    </div>
+    <div style="font-size:11px;color:#595959;margin-bottom:6px;font-weight:500">原料清單（從原料清單選取）</div>
+    <div class="mat-list" id="modal-mat-list"></div>
+    <button class="btn-add" style="width:100%;margin-top:6px;height:28px" onclick="addModalMat('')">＋ 新增原料列</button>
+    <div style="display:flex;gap:8px;margin-top:14px;justify-content:flex-end">
+      <button onclick="closeModal()">取消</button>
+      <button class="btn-save" onclick="saveModal()">儲存</button>
+    </div>
+  </div>
+</div>
+
+<div class="container">
+  <div class="header">
+    <div class="header-left">
+      <h1>ERP 元件用量換算工具</h1>
+      <p>苗林行製麵工廠　原料組合單登打專用　可離線使用</p>
+    </div>
+    <span class="save-status no-print" id="save-status"></span>
+  </div>
+
+  <div class="tabs no-print">
+    <button class="tab-btn active" onclick="switchTab('calc',this)">📊 元件用量計算</button>
+    <button class="tab-btn" onclick="switchTab('bom',this)">📋 BOM 原料資料庫</button>
+    <button class="tab-btn" onclick="switchTab('matlist',this)">🗂️ 原料清單</button>
+  </div>
+
+  <!-- ══ 計算頁 ══ -->
+  <div class="tab-panel active" id="panel-calc">
+  <div class="body">
+    <div class="note">
+      ■ 無底色欄位為輸入欄　■ 有底色欄位為自動計算　■ A/B/C 為三條同時生產的生產線<br>
+      ■ 玉米澱粉等不加權原料請勾選「不加權」　■ 係數紅色 = 實際投入量低於預估，請複核
+    </div>
+    <div class="formula-note">
+      <b>原料總重(預估)</b> = A預估＋B預估＋C預估（自動加總）　｜　<b>原料重量係數</b> = 實際總投入÷預估總重　｜　<b>加權後重量</b> = 各線預估×係數　｜　<b>批①加權後</b> = 批①÷實際總投入×加權後<br>
+      <b>元件用量</b> = ROUND(批號加權後÷包裝規格,3)　｜　不加權：加權後重量=各線預估量，按投入比例分攤
+    </div>
+    <div class="toolbar no-print">
+      <select id="series-select" onchange="onSeriesChange()" style="min-width:190px">
+        <option value="">── 選擇成品系列帶入原料 ──</option>
+      </select>
+      <div class="toolbar-sep"></div>
+      <button class="btn-add" onclick="addRow()">＋ 新增原料</button>
+      <div class="toolbar-sep"></div>
+      <button class="btn-save" onclick="saveTemplate()">💾 儲存原料範本</button>
+      <button class="btn-load" onclick="loadTemplate()">📂 載入範本</button>
+      <div class="toolbar-sep"></div>
+      <button class="btn-warn" onclick="clearBatch()">🔄 清除批次資料</button>
+      <button onclick="clearAll()">清除全部</button>
+      <div class="toolbar-sep"></div>
+      <button class="btn-print" onclick="window.print()">列印 / 另存PDF</button>
+    </div>
+    <div style="overflow-x:auto">
+    <table class="t">
+      <thead>
+        <tr class="h1">
+          <th rowspan="3" style="min-width:130px">原料</th>
+          <th rowspan="3" style="min-width:60px">單位(g)</th>
+          <th rowspan="3" style="min-width:38px">不加權</th>
+          <th colspan="3" style="min-width:165px">原料實際投入總重(g)／玉米澱粉寫ERP系統庫存量</th>
+          <th rowspan="3" style="min-width:60px">原料總重(g)<br>(預估)</th>
+          <th rowspan="3" style="min-width:55px">原料重量<br>係數</th>
+          <th colspan="6" class="bg-a">A產品（玉米澱粉無須加權）</th>
+          <th colspan="6" class="bg-b">B產品（玉米澱粉無須加權）</th>
+          <th colspan="6" class="bg-c">C產品（玉米澱粉無須加權）</th>
+          <th rowspan="3" class="no-print" style="min-width:26px"></th>
+        </tr>
+        <tr class="h2">
+          <th rowspan="2" style="min-width:55px">批號①＋<br>批號②總重</th>
+          <th rowspan="2" style="min-width:55px">批號①<br>重量(g)</th>
+          <th rowspan="2" style="min-width:55px">批號②<br>重量(g)</th>
+          <th rowspan="2" class="bg-a" style="min-width:55px">原料重量(g)<br>(預估)</th>
+          <th rowspan="2" class="bg-a" style="min-width:55px">原料加權<br>後重量(g)</th>
+          <th rowspan="2" class="bg-a" style="min-width:55px">原料加權後<br>批號①重量(g)</th>
+          <th rowspan="2" class="bg-a" style="min-width:55px">原料加權後<br>批號②重量(g)</th>
+          <th rowspan="2" class="bg-a" style="min-width:50px">元件用量<br>批號①</th>
+          <th rowspan="2" class="bg-a" style="min-width:50px">元件用量<br>批號②</th>
+          <th rowspan="2" class="bg-b" style="min-width:55px">原料重量(g)<br>(預估)</th>
+          <th rowspan="2" class="bg-b" style="min-width:55px">原料加權<br>後重量(g)</th>
+          <th rowspan="2" class="bg-b" style="min-width:55px">原料加權後<br>批號①重量(g)</th>
+          <th rowspan="2" class="bg-b" style="min-width:55px">原料加權後<br>批號②重量(g)</th>
+          <th rowspan="2" class="bg-b" style="min-width:50px">元件用量<br>批號①</th>
+          <th rowspan="2" class="bg-b" style="min-width:50px">元件用量<br>批號②</th>
+          <th rowspan="2" class="bg-c" style="min-width:55px">原料重量(g)<br>(預估)</th>
+          <th rowspan="2" class="bg-c" style="min-width:55px">原料加權<br>後重量(g)</th>
+          <th rowspan="2" class="bg-c" style="min-width:55px">原料加權後<br>批號①重量(g)</th>
+          <th rowspan="2" class="bg-c" style="min-width:55px">原料加權後<br>批號②重量(g)</th>
+          <th rowspan="2" class="bg-c" style="min-width:50px">元件用量<br>批號①</th>
+          <th rowspan="2" class="bg-c" style="min-width:50px">元件用量<br>批號②</th>
+        </tr>
+        <tr class="h3"></tr>
+      </thead>
+      <tbody id="tbody"></tbody>
+    </table>
+    </div>
+    <div class="summary" id="summary"></div>
+  </div>
+  </div>
+
+  <!-- ══ BOM 資料庫頁 ══ -->
+  <div class="tab-panel" id="panel-bom">
+  <div class="body">
+    <div class="note">■ 管理成品系列與對應原料清單　■ 原料從「原料清單」選取　■ 修改自動儲存於瀏覽器</div>
+    <div class="toolbar">
+      <button class="btn-primary" onclick="openModal(-1)">＋ 新增成品系列</button>
+      <div class="toolbar-sep"></div>
+      <button class="btn-warn" onclick="resetBom()">↩ 還原預設 BOM</button>
+    </div>
+    <div id="bom-table-wrap"></div>
+  </div>
+  </div>
+
+  <!-- ══ 原料清單頁 ══ -->
+  <div class="tab-panel" id="panel-matlist">
+  <div class="body">
+    <div class="note">■ 管理所有原料名稱、包裝規格與不加權設定　■ 此清單為 BOM 資料庫和元件用量計算的原料來源</div>
+    <div class="toolbar">
+      <button class="btn-primary" onclick="addMatItem()">＋ 新增原料</button>
+      <div class="toolbar-sep"></div>
+      <button class="btn-warn" onclick="resetMatList()">↩ 還原預設原料清單</button>
+    </div>
+    <div id="matlist-wrap"></div>
+  </div>
+  </div>
+
+</div>
+
+<script>
+// ══════════════════════════════════════
+// 儲存 Keys
+// ══════════════════════════════════════
+const BOM_KEY     = 'erp_bom_v2';
+const TPL_KEY     = 'erp_tpl_v6';
+const MATLIST_KEY = 'erp_matlist_v2';
+
+// ══════════════════════════════════════
+// 原料清單（第三個分頁的資料）
+// mat=名稱, pkg=包裝規格(g), skip=不加權
+// ══════════════════════════════════════
+const DEFAULT_MATLIST = [
+  {mat:'木田製粉北海道夢之力25K',          pkg:25000, skip:false},
+  {mat:'日清麵無双高筋粉(小麥粉)',          pkg:25000, skip:false},
+  {mat:'日清春韻強力粉',                    pkg:25000, skip:false},
+  {mat:'昭和白蓮日本麵用粉25K',            pkg:25000, skip:false},
+  {mat:'昭和翔中華麵用粉25K',              pkg:25000, skip:false},
+  {mat:'橫山製粉北海道產春戀',             pkg:25000, skip:false},
+  {mat:'JFC橫山製粉PB春戀25KG(製麵專用)', pkg:25000, skip:false},
+  {mat:'和發紫蘿蔔粉心麵粉22K(製麵專用)', pkg:22000, skip:false},
+  {mat:'和發紫駱駝粉心特級麵條專用麵粉22K(製麵專用)',pkg:22000,skip:false},
+  {mat:'和發綠蘿蔔烏龍麵專用粉22K',        pkg:22000, skip:false},
+  {mat:'大陽製粉DNS全粒粉10KG',            pkg:10000, skip:false},
+  {mat:'CAPUTO杜蘭麵粉5KG(製麵專用)',      pkg:5000,  skip:false},
+  {mat:'CAPUTO 00 麵粉(咖)25KG(製麵專用)',pkg:25000, skip:false},
+  {mat:'詮亞大豆油粉20KG(製麵專用)',       pkg:20000, skip:false},
+  {mat:'和發馬鈴薯澱粉25KG(製麵專用)',     pkg:25000, skip:false},
+  {mat:'和發全蛋粉25KG(製麵專用)',          pkg:25000, skip:false},
+  {mat:'和發蛋白粉25KG(製麵專用)',          pkg:25000, skip:false},
+  {mat:'和發小麥蛋白粉25KG(製麵專用)',      pkg:25000, skip:false},
+  {mat:'東方鹼水(碳酸鉀60%)',              pkg:12000, skip:false},
+  {mat:'鹼粉AT-65 25KG(製麵專用)',         pkg:25000, skip:false},
+  {mat:'建鹽岩鹽1KG',                      pkg:1000,  skip:false},
+  {mat:'ETHANOL 95%景明酒精(食用級)20L(製麵專用)',pkg:18000,skip:false},
+  {mat:'台榮玉米澱粉25KG(製麵專用)',        pkg:25000, skip:true},
+];
+
+let matList = [];
+
+function loadMatList(){
+  const raw = localStorage.getItem(MATLIST_KEY);
+  if(raw){ try{ matList = JSON.parse(raw); return; }catch{} }
+  matList = JSON.parse(JSON.stringify(DEFAULT_MATLIST));
+}
+function saveMatList(){
+  localStorage.setItem(MATLIST_KEY, JSON.stringify(matList));
+  refreshMatSelects();
+}
+function resetMatList(){
+  if(!confirm('確定還原為預設原料清單？目前修改將遺失。')) return;
+  matList = JSON.parse(JSON.stringify(DEFAULT_MATLIST));
+  saveMatList(); renderMatListTable();
+  toast('✓ 已還原預設原料清單');
+}
+
+// 從原料清單動態產生 PKG_MAP 和 SKIP_MATS
+function getPkgMap(){
+  const map = {};
+  matList.forEach(m => { map[m.mat] = m.pkg; });
+  return map;
+}
+function getSkipSet(){
+  return new Set(matList.filter(m=>m.skip).map(m=>m.mat));
+}
+
+function renderMatListTable(){
+  const wrap = document.getElementById('matlist-wrap');
+  let html = `<table class="dt">
+    <thead><tr>
+      <th style="width:40px;text-align:center">#</th>
+      <th>原料名稱</th>
+      <th style="width:100px;text-align:center">包裝規格(g)</th>
+      <th style="width:70px;text-align:center">不加權</th>
+      <th style="width:70px;text-align:center">操作</th>
+    </tr></thead><tbody>`;
+  matList.forEach((m,i)=>{
+    html+=`<tr>
+      <td style="text-align:center;color:#888">${i+1}</td>
+      <td><input type="text" value="${m.mat.replace(/"/g,'&quot;')}" onchange="matList[${i}].mat=this.value;saveMatList()" style="color:#1a1a1a"></td>
+      <td><input type="number" value="${m.pkg}" min="1" onchange="matList[${i}].pkg=+this.value||1;saveMatList()" style="text-align:right"></td>
+      <td style="text-align:center"><input type="checkbox" ${m.skip?'checked':''} onchange="matList[${i}].skip=this.checked;saveMatList()"></td>
+      <td style="text-align:center"><button class="btn-del" onclick="deleteMatItem(${i})">刪除</button></td>
+    </tr>`;
+  });
+  html+=`</tbody></table>`;
+  wrap.innerHTML = html;
+}
+
+function addMatItem(){
+  matList.push({mat:'',pkg:25000,skip:false});
+  saveMatList(); renderMatListTable();
+  // 捲動到最底
+  setTimeout(()=>{
+    const rows = document.querySelectorAll('#matlist-wrap tr');
+    rows[rows.length-1]?.scrollIntoView({behavior:'smooth'});
+  },50);
+}
+function deleteMatItem(i){
+  if(!confirm(`確定刪除「${matList[i].mat||'此原料'}」？`)) return;
+  matList.splice(i,1);
+  saveMatList(); renderMatListTable();
+  toast('已刪除','#595959');
+}
+
+// ══════════════════════════════════════
+// 原料下拉選單（從 matList 產生）
+// ══════════════════════════════════════
+const SEL_CSS = 'width:100%;height:24px;padding:0 16px 0 3px;border:1px solid #B8CCE4;border-radius:3px;font-size:11px;color:#0000CC;background:#fff url("data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' width=\'10\' height=\'6\'%3E%3Cpath d=\'M0 0l5 6 5-6z\' fill=\'%231a1a1a\'/%3E%3C/svg%3E") no-repeat right 4px center;appearance:none;-webkit-appearance:none;cursor:pointer';
+
+function buildMatOptions(sel, curVal){
+  sel.innerHTML = '<option value="">── 選擇原料 ──</option>';
+  matList.forEach(m=>{
+    const opt = document.createElement('option');
+    opt.value = m.mat; opt.textContent = m.mat;
+    if(m.mat === curVal) opt.selected = true;
+    sel.appendChild(opt);
+  });
+}
+
+function makeMatSelect(val, onChange){
+  const sel = document.createElement('select');
+  sel.style.cssText = SEL_CSS;
+  buildMatOptions(sel, val);
+  sel.addEventListener('change', e=>onChange(e.target.value));
+  return sel;
+}
+
+function refreshMatSelects(){
+  // 計算頁的下拉
+  const tb = document.getElementById('tbody');
+  if(tb) rows.forEach((r,i)=>{
+    const tr = tb.rows[i]; if(!tr) return;
+    const sel = tr.cells[0]?.querySelector('select');
+    if(sel){ const cur=sel.value; buildMatOptions(sel,cur); }
+  });
+  // BOM modal 裡的下拉（如果開著）
+  document.querySelectorAll('.mat-item select').forEach(sel=>{
+    const cur=sel.value; buildMatOptions(sel,cur);
+  });
+}
+
+// BOM modal：每行原料用下拉
+function makeModalMatSelect(val){
+  const sel = document.createElement('select');
+  sel.style.cssText = SEL_CSS + ';flex:1';
+  buildMatOptions(sel, val);
+  return sel;
+}
+
+// ══════════════════════════════════════
+// BOM 資料庫
+// ══════════════════════════════════════
+const DEFAULT_BOM = [
+  {series:'清和軒 夢之力直麺',    mats:['木田製粉北海道夢之力25K','和發小麥蛋白粉25KG(製麵專用)','東方鹼水(碳酸鉀60%)','建鹽岩鹽1KG','ETHANOL 95%景明酒精(食用級)20L(製麵專用)','台榮玉米澱粉25KG(製麵專用)']},
+  {series:'清和軒 麵無双直麵',    mats:['日清麵無双高筋粉(小麥粉)','和發小麥蛋白粉25KG(製麵專用)','東方鹼水(碳酸鉀60%)','建鹽岩鹽1KG','ETHANOL 95%景明酒精(食用級)20L(製麵專用)','台榮玉米澱粉25KG(製麵專用)']},
+  {series:'清和軒 春韻直麵',      mats:['日清春韻強力粉','東方鹼水(碳酸鉀60%)','建鹽岩鹽1KG','ETHANOL 95%景明酒精(食用級)20L(製麵專用)','台榮玉米澱粉25KG(製麵專用)']},
+  {series:'清和軒 白蓮直麵',      mats:['昭和白蓮日本麵用粉25K','木田製粉北海道夢之力25K','大陽製粉DNS全粒粉10KG','和發蛋白粉25KG(製麵專用)','東方鹼水(碳酸鉀60%)','建鹽岩鹽1KG','ETHANOL 95%景明酒精(食用級)20L(製麵專用)','台榮玉米澱粉25KG(製麵專用)']},
+  {series:'清和軒 白蓮烏龍麵',    mats:['昭和白蓮日本麵用粉25K','建鹽岩鹽1KG','ETHANOL 95%景明酒精(食用級)20L(製麵專用)','台榮玉米澱粉25KG(製麵專用)']},
+  {series:'清和軒 台粉直麵',      mats:['和發綠蘿蔔烏龍麵專用粉22K','和發紫駱駝粉心特級麵條專用麵粉22K(製麵專用)','和發紫蘿蔔粉心麵粉22K(製麵專用)','和發小麥蛋白粉25KG(製麵專用)','東方鹼水(碳酸鉀60%)','建鹽岩鹽1KG','ETHANOL 95%景明酒精(食用級)20L(製麵專用)','台榮玉米澱粉25KG(製麵專用)']},
+  {series:'清和軒 杜蘭義大利麵',  mats:['CAPUTO杜蘭麵粉5KG(製麵專用)','CAPUTO 00 麵粉(咖)25KG(製麵專用)','建鹽岩鹽1KG','ETHANOL 95%景明酒精(食用級)20L(製麵專用)','台榮玉米澱粉25KG(製麵專用)']},
+  {series:'清和軒 杜蘭生麵帶',    mats:['CAPUTO杜蘭麵粉5KG(製麵專用)','CAPUTO 00 麵粉(咖)25KG(製麵專用)','建鹽岩鹽1KG','ETHANOL 95%景明酒精(食用級)20L(製麵專用)','台榮玉米澱粉25KG(製麵專用)']},
+  {series:'清和軒 杜白義大利麵',  mats:['CAPUTO杜蘭麵粉5KG(製麵專用)','昭和白蓮日本麵用粉25K','東方鹼水(碳酸鉀60%)','建鹽岩鹽1KG','ETHANOL 95%景明酒精(食用級)20L(製麵專用)','台榮玉米澱粉25KG(製麵專用)']},
+  {series:'清和軒 翔直麵',        mats:['昭和翔中華麵用粉25K','東方鹼水(碳酸鉀60%)','建鹽岩鹽1KG','ETHANOL 95%景明酒精(食用級)20L(製麵專用)','台榮玉米澱粉25KG(製麵專用)']},
+  {series:'清和軒 翔寬麵',        mats:['昭和翔中華麵用粉25K','東方鹼水(碳酸鉀60%)','建鹽岩鹽1KG','ETHANOL 95%景明酒精(食用級)20L(製麵專用)','台榮玉米澱粉25KG(製麵專用)']},
+  {series:'清和軒 雞蛋麵',        mats:['和發紫蘿蔔粉心麵粉22K(製麵專用)','和發馬鈴薯澱粉25KG(製麵專用)','和發全蛋粉25KG(製麵專用)','詮亞大豆油粉20KG(製麵專用)','鹼粉AT-65 25KG(製麵專用)','建鹽岩鹽1KG','ETHANOL 95%景明酒精(食用級)20L(製麵專用)','台榮玉米澱粉25KG(製麵專用)']},
+  {series:'清和軒 春韻中平麵',    mats:['橫山製粉北海道產春戀','建鹽岩鹽1KG','東方鹼水(碳酸鉀60%)','台榮玉米澱粉25KG(製麵專用)','ETHANOL 95%景明酒精(食用級)20L(製麵專用)']},
+  {series:'清和軒 JFC春韻直麵',   mats:['JFC橫山製粉PB春戀25KG(製麵專用)','鹼粉AT-65 25KG(製麵專用)','建鹽岩鹽1KG','ETHANOL 95%景明酒精(食用級)20L(製麵專用)','台榮玉米澱粉25KG(製麵專用)']},
+];
+
+let bomData = [];
+let editingIdx = -1;
+
+function loadBom(){
+  const raw = localStorage.getItem(BOM_KEY);
+  if(raw){ try{ bomData = JSON.parse(raw); return; }catch{} }
+  bomData = JSON.parse(JSON.stringify(DEFAULT_BOM));
+}
+function saveBom(){
+  localStorage.setItem(BOM_KEY, JSON.stringify(bomData));
+  populateSeriesSelect();
+}
+function resetBom(){
+  if(!confirm('確定還原為預設 BOM 資料？')) return;
+  bomData = JSON.parse(JSON.stringify(DEFAULT_BOM));
+  saveBom(); renderBomTable();
+  toast('✓ 已還原預設 BOM');
+}
+
+function renderBomTable(){
+  const wrap = document.getElementById('bom-table-wrap');
+  let html = `<table class="dt"><thead><tr>
+    <th style="width:180px">成品系列名稱</th>
+    <th>原料清單</th>
+    <th style="width:80px;text-align:center">操作</th>
+  </tr></thead><tbody>`;
+  bomData.forEach((item,i)=>{
+    html+=`<tr>
+      <td class="th-cell">${item.series}</td>
+      <td style="font-size:11px;line-height:1.9">${item.mats.join('　/　')}</td>
+      <td style="text-align:center;white-space:nowrap">
+        <button class="btn-load" style="height:24px;padding:0 7px;font-size:10px;margin-right:3px" onclick="openModal(${i})">編輯</button>
+        <button class="btn-del" onclick="deleteBomItem(${i})">刪除</button>
+      </td>
+    </tr>`;
+  });
+  html+='</tbody></table>';
+  wrap.innerHTML = html;
+}
+
+function populateSeriesSelect(){
+  const sel = document.getElementById('series-select');
+  const cur = sel.value;
+  sel.innerHTML = '<option value="">── 選擇成品系列帶入原料 ──</option>';
+  bomData.forEach((item,i)=>{
+    const opt=document.createElement('option');
+    opt.value=i; opt.textContent=item.series;
+    sel.appendChild(opt);
+  });
+  sel.value = cur;
+}
+
+function onSeriesChange(){
+  const sel = document.getElementById('series-select');
+  const idx = parseInt(sel.value);
+  if(isNaN(idx)||idx<0) return;
+  const item = bomData[idx];
+  if(!item) return;
+  if(!confirm(`載入「${item.series}」原料清單（共${item.mats.length}筆）？\n目前表格資料將被覆蓋。`)){
+    sel.value=''; return;
+  }
+  const pkgMap = getPkgMap();
+  const skipSet = getSkipSet();
+  rows = item.mats.map(mat=>({
+    mat, pkg:pkgMap[mat]||25000,
+    skip:skipSet.has(mat),
+    w1:'',w2:'',est:'',ae:'',be:'',ce:''
+  }));
+  fullRender();
+  sel.value='';
+  toast(`✓ 已載入「${item.series}」原料清單`);
+}
+
+// ── Modal（BOM 編輯）──
+function openModal(idx){
+  editingIdx = idx;
+  document.getElementById('modal-title').textContent = idx===-1?'新增成品系列':'編輯成品系列';
+  document.getElementById('modal-series').value = idx===-1?'':(bomData[idx]?.series||'');
+  const list = document.getElementById('modal-mat-list');
+  list.innerHTML='';
+  if(idx===-1){ addModalMat(''); }
+  else{ bomData[idx].mats.forEach(m=>addModalMat(m)); }
+  document.getElementById('modal-bg').classList.add('open');
+}
+function closeModal(){ document.getElementById('modal-bg').classList.remove('open'); }
+
+function addModalMat(val=''){
+  const list = document.getElementById('modal-mat-list');
+  const div = document.createElement('div');
+  div.className='mat-item';
+  const sel = makeModalMatSelect(val);
+  const del = document.createElement('button');
+  del.className='btn-del del-mat'; del.textContent='✕';
+  del.onclick=()=>div.remove();
+  div.appendChild(sel); div.appendChild(del);
+  list.appendChild(div);
+}
+
+function saveModal(){
+  const series = document.getElementById('modal-series').value.trim();
+  if(!series){ alert('請填入成品系列名稱'); return; }
+  const sels = document.getElementById('modal-mat-list').querySelectorAll('select');
+  const mats = Array.from(sels).map(s=>s.value.trim()).filter(v=>v);
+  if(mats.length===0){ alert('請至少選擇一項原料'); return; }
+  if(editingIdx===-1){ bomData.push({series,mats}); }
+  else{ bomData[editingIdx]={series,mats}; }
+  saveBom(); renderBomTable(); closeModal();
+  toast('✓ BOM 已儲存');
+}
+
+function deleteBomItem(i){
+  if(!confirm(`確定刪除「${bomData[i].series}」？`)) return;
+  bomData.splice(i,1);
+  saveBom(); renderBomTable();
+  toast('已刪除','#595959');
+}
+
+// ══════════════════════════════════════
+// 分頁切換
+// ══════════════════════════════════════
+function switchTab(tab, btn){
+  document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+  document.querySelectorAll('.tab-panel').forEach(p=>p.classList.remove('active'));
+  document.getElementById('panel-'+tab).classList.add('active');
+  btn.classList.add('active');
+  if(tab==='bom') renderBomTable();
+  if(tab==='matlist') renderMatListTable();
+}
+
+// ══════════════════════════════════════
+// 計算頁邏輯
+// ══════════════════════════════════════
+let rows = [];  // 初始化時從 matList 產生
+
+function r3(v){return Math.round(v*1000)/1000;}
+function fmt1(v){
+  if(v===null||isNaN(v))return'—';
+  const dec=Number.isInteger(v)||Math.abs(v-Math.round(v))<0.05?0:1;
+  return v.toLocaleString('zh-TW',{minimumFractionDigits:dec,maximumFractionDigits:1});
+}
+
+function toast(msg,bg='#27500A'){
+  const el=document.getElementById('toast');
+  el.textContent=msg; el.style.background=bg;
+  el.classList.add('show'); setTimeout(()=>el.classList.remove('show'),2500);
+}
+function fmtDate(){
+  const d=new Date();
+  return d.getFullYear()+'/'+(d.getMonth()+1).toString().padStart(2,'0')+'/'+d.getDate().toString().padStart(2,'0')
+    +' '+d.getHours().toString().padStart(2,'0')+':'+d.getMinutes().toString().padStart(2,'0');
+}
+
+function saveTemplate(){
+  const tpl=rows.map(r=>({mat:r.mat,pkg:r.pkg,skip:r.skip}));
+  localStorage.setItem(TPL_KEY,JSON.stringify({tpl,savedAt:fmtDate()}));
+  updateStatus(); updateSavedStyle();
+  toast('✓ 原料範本已儲存（共'+tpl.length+'筆）');
+}
+function loadTemplate(){
+  const raw=localStorage.getItem(TPL_KEY);
+  if(!raw){toast('尚未儲存任何範本','#854F0B');return;}
+  try{
+    const{tpl,savedAt}=JSON.parse(raw);
+    if(!confirm('載入範本將套用原料名稱、包裝規格與不加權設定（批次資料會清除）。確定？'))return;
+    rows=tpl.map(t=>({mat:t.mat||'',pkg:t.pkg||25000,skip:!!t.skip,w1:'',w2:'',est:'',ae:'',be:'',ce:''}));
+    fullRender(); toast('✓ 已載入範本（儲存於'+savedAt+'）');
+  }catch{toast('範本格式錯誤','#A32D2D');}
+}
+function clearBatch(){
+  if(!confirm('清除所有投入量與預估重量？\n原料名稱與包裝規格將保留。'))return;
+  rows=rows.map(r=>({...r,w1:'',w2:'',est:'',ae:'',be:'',ce:''}));
+  const tb=document.getElementById('tbody');
+  rows.forEach((_,i)=>{
+    const tr=tb.rows[i];if(!tr)return;
+    [4,5,8,14,20].forEach(c=>{const inp=tr.cells[c]?.querySelector('input');if(inp)inp.value='';});
+  });
+  calcAll(); toast('✓ 批次資料已清除','#595959');
+}
+function clearAll(){
+  if(!confirm('確定清除所有資料？'))return;
+  rows=[{mat:'',pkg:25000,w1:'',w2:'',est:'',skip:false,ae:'',be:'',ce:''}];
+  fullRender(); toast('已清除全部資料','#595959');
+}
+function addRow(){
+  rows.push({mat:'',pkg:25000,w1:'',w2:'',est:'',skip:false,ae:'',be:'',ce:''});
+  appendRow(rows.length-1); calcAll();
+}
+function removeRow(i){
+  if(rows.length<=1)return;
+  rows.splice(i,1); fullRender();
+}
+
+function calcLine(pkg,w1raw,w2raw,estRaw,lineEstRaw,actTotal,coeff,skip){
+  const le=lineEstRaw===''?null:+lineEstRaw;
+  const w1=w1raw===''?null:+w1raw;
+  const w2=w2raw===''?null:+w2raw;
+  if(skip){
+    if(le===null)return{wt:null,wt1:null,wt2:null,qu1:null,qu2:null};
+    const wt=le;
+    const wt1=actTotal>0&&w1!==null?w1/actTotal*wt:null;
+    const wt2=actTotal>0&&w2!==null?w2/actTotal*wt:null;
+    return{wt,wt1,wt2,qu1:wt1!==null&&pkg>0?r3(wt1/pkg):null,qu2:wt2!==null&&pkg>0?r3(wt2/pkg):null};
+  }
+  if(le===null||coeff===null)return{wt:null,wt1:null,wt2:null,qu1:null,qu2:null};
+  const wt=le*coeff;
+  const wt1=actTotal>0&&w1!==null?w1/actTotal*wt:null;
+  const wt2=actTotal>0&&w2!==null?w2/actTotal*wt:null;
+  return{wt,wt1,wt2,qu1:wt1!==null&&pkg>0?r3(wt1/pkg):null,qu2:wt2!==null&&pkg>0?r3(wt2/pkg):null};
+}
+
+function isSaved(i){
+  const raw=localStorage.getItem(TPL_KEY);if(!raw)return false;
+  try{const{tpl}=JSON.parse(raw);const t=tpl[i];if(!t)return false;
+    return t.mat===rows[i].mat&&+t.pkg===+rows[i].pkg&&!!t.skip===!!rows[i].skip;}
+  catch{return false;}
+}
+function updateStatus(){
+  const raw=localStorage.getItem(TPL_KEY);
+  const el=document.getElementById('save-status');
+  if(raw){try{const{savedAt}=JSON.parse(raw);el.textContent='範本儲存於'+savedAt;}catch{el.textContent='範本已儲存';}}
+  else{el.textContent='尚未儲存原料範本';}
+}
+function updateSavedStyle(){
+  const tb=document.getElementById('tbody');
+  rows.forEach((_,i)=>{
+    const tr=tb.rows[i];if(!tr)return;
+    const sv=isSaved(i);
+    const sel=tr.cells[0]?.querySelector('select');
+    if(sel) sel.style.background=sv?'#EAF3DE':'';
+    const inp=tr.cells[1]?.querySelector('input');
+    if(inp){sv?inp.classList.add('saved'):inp.classList.remove('saved');}
+  });
+}
+
+function setCalc(td,val,cls){td.className=cls;td.textContent=val!==null&&val!==undefined?val:'—';}
+function setRes(td,val,cls){td.className=cls;td.innerHTML=val!==null?'<strong>'+val+'</strong>':'—';}
+
+function updateCalcCells(i){
+  const tb=document.getElementById('tbody');
+  const tr=tb.rows[i];if(!tr)return;
+  const r=rows[i];
+  const pkg=+r.pkg||0;
+  const w1=r.w1===''?null:+r.w1;
+  const w2=r.w2===''?null:+r.w2;
+  const actTotal=(w1||0)+(w2||0);
+
+  const estAuto=(r.ae===''?0:+r.ae)+(r.be===''?0:+r.be)+(r.ce===''?0:+r.ce);
+  rows[i].est=estAuto>0?estAuto:'';
+  tr.cells[6].textContent=estAuto>0?estAuto.toLocaleString():'—';
+
+  const est=estAuto>0?estAuto:null;
+  const coeff=(!r.skip&&est&&est>0)?actTotal/est:null;
+  const noEst=!r.skip&&estAuto===0&&(r.w1!==''||r.w2!=='');
+  tr.className=r.skip?'corn':(noEst?'warn':'');
+
+  if(r.skip&&est&&w1!==null){
+    const autoW2=est-(w1||0);
+    rows[i].w2=autoW2;
+    const inp2=tr.cells[5].querySelector('input');
+    if(inp2&&inp2!==document.activeElement)inp2.value=autoW2;
+    tr.cells[3].textContent=((w1||0)+autoW2)>0?((w1||0)+autoW2).toLocaleString():'—';
+  } else {
+    tr.cells[3].textContent=actTotal>0?actTotal.toLocaleString():'—';
+  }
+
+  const coeffLow=!r.skip&&coeff!==null&&coeff<1;
+  let cText='—';
+  if(r.skip){cText='不加權';}
+  else if(actTotal>0&&coeff===null){cText='需填預估';}
+  else if(coeff!==null){cText=coeff.toFixed(3);}
+  tr.cells[7].className=coeffLow?'coeff-warn':'calcc';
+  tr.cells[7].textContent=cText;
+
+  const fw1=r.w1===''?null:+r.w1;
+  const fw2=r.w2===''?null:+r.w2;
+  const fActTotal=(fw1||0)+(fw2||0);
+
+  const A=calcLine(pkg,r.w1,r.w2,r.est,r.ae,fActTotal,coeff,r.skip);
+  setCalc(tr.cells[9], A.wt!==null?fmt1(A.wt):null,'mid-a');
+  setCalc(tr.cells[10],A.wt1!==null?fmt1(A.wt1):null,'mid-a');
+  setCalc(tr.cells[11],A.wt2!==null?fmt1(A.wt2):null,'mid-a');
+  setRes(tr.cells[12], A.qu1!==null?A.qu1.toFixed(3):null,'res-a');
+  setRes(tr.cells[13], A.qu2!==null?A.qu2.toFixed(3):null,'res-a');
+
+  const B=calcLine(pkg,r.w1,r.w2,r.est,r.be,fActTotal,coeff,r.skip);
+  setCalc(tr.cells[15],B.wt!==null?fmt1(B.wt):null,'mid-b');
+  setCalc(tr.cells[16],B.wt1!==null?fmt1(B.wt1):null,'mid-b');
+  setCalc(tr.cells[17],B.wt2!==null?fmt1(B.wt2):null,'mid-b');
+  setRes(tr.cells[18], B.qu1!==null?B.qu1.toFixed(3):null,'res-b');
+  setRes(tr.cells[19], B.qu2!==null?B.qu2.toFixed(3):null,'res-b');
+
+  const C=calcLine(pkg,r.w1,r.w2,r.est,r.ce,fActTotal,coeff,r.skip);
+  setCalc(tr.cells[21],C.wt!==null?fmt1(C.wt):null,'mid-c');
+  setCalc(tr.cells[22],C.wt1!==null?fmt1(C.wt1):null,'mid-c');
+  setCalc(tr.cells[23],C.wt2!==null?fmt1(C.wt2):null,'mid-c');
+  setRes(tr.cells[24], C.qu1!==null?C.qu1.toFixed(3):null,'res-c');
+  setRes(tr.cells[25], C.qu2!==null?C.qu2.toFixed(3):null,'res-c');
+
+  const w2inp=tr.cells[5].querySelector('input');
+  if(w2inp){
+    w2inp.readOnly=r.skip;
+    w2inp.style.background=r.skip?'#F2F2F2':'';
+    w2inp.style.color=r.skip?'#333':'#0000CC';
+  }
+}
+
+function calcAll(){
+  rows.forEach((_,i)=>updateCalcCells(i));
+  updateSummary(); updateSavedStyle();
+}
+function updateSummary(){
+  let n=0; rows.forEach(r=>{if(r.w1!==''||r.w2!=='')n++;});
+  document.getElementById('summary').innerHTML=
+    `<div class="sc"><div class="lb">已填入資料筆數</div><div class="vl">${n}</div></div>`;
+}
+
+function mkInp(type,val,ph,handler){
+  const inp=document.createElement('input');
+  inp.type=type; if(ph)inp.placeholder=ph;
+  if(val!==''&&val!==null&&val!==undefined)inp.value=val;
+  if(type==='number')inp.min='0';
+  inp.addEventListener('input',handler);
+  return inp;
+}
+function mkCalcTd(tr,cls){const td=tr.insertCell();td.className=cls;td.textContent='—';return td;}
+
+function appendRow(i){
+  const tb=document.getElementById('tbody');
+  const tr=tb.insertRow();
+  const r=rows[i];
+  const pkgMap=getPkgMap();
+  const skipSet=getSkipSet();
+
+  // [0] 原料下拉（從原料清單）
+  const c0=tr.insertCell();c0.className='inp';
+  const nm=makeMatSelect(r.mat, val=>{
+    rows[i].mat=val;
+    if(val){
+      const m=matList.find(x=>x.mat===val);
+      if(m){
+        rows[i].pkg=m.pkg;
+        rows[i].skip=m.skip;
+        const pkInp=tr.cells[1]?.querySelector('input');
+        if(pkInp) pkInp.value=m.pkg;
+        const ck=tr.cells[2]?.querySelector('input[type=checkbox]');
+        if(ck) ck.checked=m.skip;
+      }
+    }
+    calcAll(); updateSavedStyle();
+  });
+  c0.appendChild(nm);
+
+  // [1] 包裝規格
+  const c1=tr.insertCell();c1.className='inp';
+  const pk=mkInp('number',r.pkg,'',e=>{rows[i].pkg=+e.target.value||25000;calcAll();});
+  pk.min='1'; c1.appendChild(pk);
+
+  // [2] 不加權
+  const c2=tr.insertCell();c2.style.textAlign='center';
+  const ck=document.createElement('input');ck.type='checkbox';ck.checked=r.skip;
+  ck.addEventListener('change',e=>{rows[i].skip=e.target.checked;calcAll();});
+  c2.appendChild(ck);
+
+  mkCalcTd(tr,'calc');  // [3] 批總重
+
+  // [4] 批①
+  const c4=tr.insertCell();c4.className='inp';
+  c4.appendChild(mkInp('number',r.w1,'0',e=>{rows[i].w1=e.target.value===''?'':+e.target.value;calcAll();}));
+
+  // [5] 批②
+  const c5=tr.insertCell();c5.className='inp';
+  c5.appendChild(mkInp('number',r.w2,'—',e=>{rows[i].w2=e.target.value===''?'':+e.target.value;calcAll();}));
+
+  mkCalcTd(tr,'calc');   // [6] 預估總重
+  mkCalcTd(tr,'calcc');  // [7] 係數
+
+  // A線
+  const c8=tr.insertCell();c8.className='inp';
+  c8.appendChild(mkInp('number',r.ae,'A預估量',e=>{rows[i].ae=e.target.value===''?'':+e.target.value;calcAll();}));
+  mkCalcTd(tr,'mid-a'); mkCalcTd(tr,'mid-a'); mkCalcTd(tr,'mid-a');
+  mkCalcTd(tr,'res-a'); mkCalcTd(tr,'res-a');
+
+  // B線
+  const c14=tr.insertCell();c14.className='inp';
+  c14.appendChild(mkInp('number',r.be,'B預估量',e=>{rows[i].be=e.target.value===''?'':+e.target.value;calcAll();}));
+  mkCalcTd(tr,'mid-b'); mkCalcTd(tr,'mid-b'); mkCalcTd(tr,'mid-b');
+  mkCalcTd(tr,'res-b'); mkCalcTd(tr,'res-b');
+
+  // C線
+  const c20=tr.insertCell();c20.className='inp';
+  c20.appendChild(mkInp('number',r.ce,'C預估量',e=>{rows[i].ce=e.target.value===''?'':+e.target.value;calcAll();}));
+  mkCalcTd(tr,'mid-c'); mkCalcTd(tr,'mid-c'); mkCalcTd(tr,'mid-c');
+  mkCalcTd(tr,'res-c'); mkCalcTd(tr,'res-c');
+
+  // 刪除
+  const c26=tr.insertCell();c26.className='no-print';c26.style.textAlign='center';
+  const btn=document.createElement('button');btn.className='btn-del';btn.textContent='✕';btn.title='移除';
+  btn.addEventListener('click',()=>removeRow(i));
+  c26.appendChild(btn);
+}
+
+function fullRender(){
+  document.getElementById('tbody').innerHTML='';
+  rows.forEach((_,i)=>appendRow(i));
+  calcAll(); updateStatus();
+}
+
+// ── 初始化 ──
+(function(){
+  loadMatList();
+  loadBom();
+  populateSeriesSelect();
+
+  // 預設 rows：從原料清單產生
+  const raw=localStorage.getItem(TPL_KEY);
+  if(raw){
+    try{
+      const{tpl}=JSON.parse(raw);
+      rows=tpl.map(t=>({mat:t.mat||'',pkg:t.pkg||25000,skip:!!t.skip,w1:'',w2:'',est:'',ae:'',be:'',ce:''}));
+    }catch{}
+  }
+  if(!rows.length){
+    rows=matList.map(m=>({mat:m.mat,pkg:m.pkg,skip:m.skip,w1:'',w2:'',est:'',ae:'',be:'',ce:''}));
+  }
+  fullRender();
+})();
+</script>
+</body>
+</html>
